@@ -1,7 +1,8 @@
 name: PS Desk Derleme
 
 # Elle tetiklenir: Actions > PS Desk Derleme > Run workflow
-# Windows x64 (exe + msi) ve Android (arm64, armv7, x86_64, universal) üretir,
+# Windows x64 (exe + msi), Android (arm64, armv7, x86_64, universal) ve
+# macOS Apple Silicon (imzasız, ad-hoc imzalı dmg) üretir,
 # "psdesk-<çalıştırma no>" etiketli bir sürüm (release) olarak yayınlar.
 
 on:
