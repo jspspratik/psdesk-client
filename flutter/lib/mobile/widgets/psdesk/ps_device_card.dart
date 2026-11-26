@@ -10,6 +10,7 @@ import 'hub_client.dart';
 import 'ps_device_detail_page.dart';
 import 'ps_hub_actions.dart';
 import 'ps_media_page.dart';
+import 'ps_screen_mirror.dart';
 import 'ps_style.dart';
 
 /// PS Desk device card for the mobile home screen.
@@ -460,6 +461,17 @@ class _PsDeviceCardState extends State<PsDeviceCard> {
       if (h.has('media') || h.has('volume'))
         _quickButton(Icons.music_note_outlined, 'Medya', () => _openMedia(h)),
     ];
+    // Only when the row still has room next to "Bağlan".
+    if (PsMirror.available(h) && (!canConnect || quick.length < 3)) {
+      quick.add(AnimatedBuilder(
+        animation: PsMirror.listenable,
+        builder: (context, _) => _quickButton(
+          PsMirror.icon(),
+          PsMirror.label(),
+          () => PsMirror.toggle(context, h),
+        ),
+      ));
+    }
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

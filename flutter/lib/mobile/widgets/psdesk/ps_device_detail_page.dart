@@ -9,6 +9,7 @@ import '../../../models/peer_tab_model.dart';
 import 'hub_client.dart';
 import 'ps_hub_actions.dart';
 import 'ps_media_page.dart';
+import 'ps_screen_mirror.dart';
 import 'ps_style.dart';
 
 /// Device detail for a Hub-backed device: state, remote desktop, status
@@ -423,6 +424,19 @@ class _PsDeviceDetailPageState extends State<PsDeviceDetailPage> {
       if (_d.has('files'))
         _actionTile(c, Icons.upload_file, 'Dosya gönder',
             () => psSendFile(context, _d)),
+      if (PsMirror.available(_d))
+        AnimatedBuilder(
+          animation: PsMirror.listenable,
+          builder: (context, _) => _actionTile(
+            c,
+            PsMirror.icon(),
+            PsMirror.label(),
+            () => PsMirror.toggle(context, _d),
+            accent: PsMirror.running,
+            maxLines: 3,
+            busy: PsMirror.busy.value,
+          ),
+        ),
     ];
     if (tiles.isEmpty) return const [];
     return [
@@ -447,7 +461,7 @@ class _PsDeviceDetailPageState extends State<PsDeviceDetailPage> {
   }
 
   Widget _actionTile(PsColors c, IconData icon, String label, VoidCallback onTap,
-      {bool accent = false}) {
+      {bool accent = false, int maxLines = 2, bool busy = false}) {
     final radius = BorderRadius.circular(16);
     final fg = accent ? PsPalette.amber : c.text;
     return Material(
@@ -461,17 +475,24 @@ class _PsDeviceDetailPageState extends State<PsDeviceDetailPage> {
       ),
       child: InkWell(
         borderRadius: radius,
-        onTap: onTap,
+        onTap: busy ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: fg),
+              if (busy)
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                )
+              else
+                Icon(icon, size: 22, color: fg),
               const SizedBox(height: 6),
               Text(
                 label,
-                maxLines: 2,
+                maxLines: maxLines,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
