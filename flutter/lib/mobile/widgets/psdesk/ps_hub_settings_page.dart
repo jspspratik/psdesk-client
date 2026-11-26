@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common.dart';
 import 'hub_client.dart';
+import 'ps_hub_scan_page.dart';
 import 'ps_style.dart';
 
 /// "PS Desk Hub" settings: Hub address, access key and a connection test.
@@ -43,6 +44,20 @@ class _PsHubSettingsPageState extends State<PsHubSettingsPage> {
       content: Text('Hub ayarları kaydedildi'),
       behavior: SnackBarBehavior.floating,
     ));
+  }
+
+  /// QR ile eşleştir: okut, alanları doldur, kaydet ve test et.
+  Future<void> _scan() async {
+    final p = await Navigator.of(context).push<PsHubPairing>(
+      MaterialPageRoute(builder: (_) => const PsHubScanPage()),
+    );
+    if (p == null || !mounted) return;
+    setState(() {
+      if (p.url != null) _url.text = p.url!;
+      _token.text = p.token;
+    });
+    await _save();
+    await _test();
   }
 
   Future<void> _test() async {
@@ -115,7 +130,20 @@ class _PsHubSettingsPageState extends State<PsHubSettingsPage> {
             'güç gibi komutları iletir. Yalnız Tailscale ağı üzerinden çalışır.',
             style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          PsGradientButton(
+            label: 'QR ile eşleştir',
+            icon: Icons.qr_code_scanner,
+            height: 52,
+            onPressed: _scan,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'ya da elle gir:',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _url,
             keyboardType: TextInputType.url,
