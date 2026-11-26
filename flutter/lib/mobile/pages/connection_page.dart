@@ -16,6 +16,9 @@ import '../../common/widgets/autocomplete.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
+import '../widgets/psdesk/ps_device_list.dart';
+import '../widgets/psdesk/ps_home_header.dart';
+import '../widgets/psdesk/ps_style.dart';
 import 'home_page.dart';
 
 /// Connection page for connecting to a remote peer.
@@ -80,20 +83,36 @@ class _ConnectionPageState extends State<ConnectionPage> {
   @override
   Widget build(BuildContext context) {
     Provider.of<FfiModel>(context);
-    return CustomScrollView(
-      slivers: [
-        SliverList(
-            delegate: SliverChildListDelegate([
-          if (!bind.isCustomClient() && !isIOS)
-            Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
-          _buildRemoteIDTextField(),
-        ])),
-        SliverFillRemaining(
-          hasScrollBody: true,
-          child: PeerTabPage(),
-        )
-      ],
-    ).marginOnly(top: 2, left: 10, right: 10);
+    return SafeArea(
+      bottom: false,
+      child: CustomScrollView(
+        slivers: [
+          SliverList(
+              delegate: SliverChildListDelegate([
+            if (!bind.isCustomClient() && !isIOS)
+              Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
+            PsHomeHeader(onOpenLists: _openClassicLists),
+            _buildRemoteIDTextField(),
+          ])),
+          const SliverFillRemaining(
+            hasScrollBody: true,
+            child: PsDeviceList(),
+          )
+        ],
+      ),
+    );
+  }
+
+  /// Opens RustDesk's original tabbed peer list (recent / favorites /
+  /// discovered / address book / accessible devices) with all its management
+  /// tools.
+  void _openClassicLists() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) => Scaffold(
+        appBar: AppBar(title: const Text('Tüm listeler')),
+        body: const PeerTabPage().marginOnly(top: 2, left: 10, right: 10),
+      ),
+    ));
   }
 
   /// Callback for the connect button.
@@ -148,20 +167,24 @@ class _ConnectionPageState extends State<ConnectionPage> {
   /// UI for the remote ID TextField.
   /// Search for a peer and connect to it if the id exists.
   Widget _buildRemoteIDTextField() {
-    final w = SizedBox(
-      height: 84,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+    final c = PsColors.of(context);
+    final w = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: SizedBox(
+        height: 52,
         child: Ink(
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.all(Radius.circular(13)),
+            color: c.surface,
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            border: Border.all(color: c.border),
           ),
           child: Row(
             children: <Widget>[
+              const SizedBox(width: 14),
+              Icon(Icons.search, size: 20, color: c.muted),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.only(left: 16, right: 16),
+                  padding: const EdgeInsets.only(left: 10, right: 4),
                   child: RawAutocomplete<Peer>(
                     optionsBuilder: (TextEditingValue textEditingValue) {
                       if (textEditingValue.text == '') {
@@ -222,7 +245,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
                       return AutoSizeTextField(
                         controller: fieldTextEditingController,
                         focusNode: fieldFocusNode,
-                        minFontSize: 18,
+                        minFontSize: 12,
                         autocorrect: false,
                         enableSuggestions: false,
                         keyboardType: TextInputType.visiblePassword,
@@ -230,26 +253,21 @@ class _ConnectionPageState extends State<ConnectionPage> {
                         onChanged: (String text) {
                           _idController.id = text;
                         },
-                        style: const TextStyle(
-                          fontFamily: 'WorkSans',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 30,
-                          color: MyTheme.idColor,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          letterSpacing: 0.5,
+                          color: c.text,
                         ),
                         decoration: InputDecoration(
-                          labelText: translate('Remote ID'),
-                          // hintText: 'Enter your remote ID',
+                          hintText: 'Ara ya da ID yaz',
                           border: InputBorder.none,
-                          helperStyle: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: MyTheme.darkGray,
-                          ),
-                          labelStyle: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                            letterSpacing: 0.2,
-                            color: MyTheme.darkGray,
+                          isDense: true,
+                          hintStyle: TextStyle(
+                            fontWeight: FontWeight.w400,
+                            fontSize: 15,
+                            letterSpacing: 0,
+                            color: c.muted,
                           ),
                         ),
                         inputFormatters: [IDTextInputFormatter()],
@@ -332,15 +350,22 @@ class _ConnectionPageState extends State<ConnectionPage> {
                             _idController.clear();
                           });
                         },
-                        icon: Icon(Icons.clear, color: MyTheme.darkGray)),
+                        icon: Icon(Icons.clear, color: c.muted)),
                   )),
-              SizedBox(
-                width: 60,
-                height: 60,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_forward,
-                      color: MyTheme.darkGray, size: 45),
-                  onPressed: onConnect,
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Tooltip(
+                  message: 'Bağlan',
+                  child: SizedBox(
+                    width: 40,
+                    child: PsGradientButton(
+                      label: '',
+                      icon: Icons.arrow_forward,
+                      height: 40,
+                      radius: 12,
+                      onPressed: onConnect,
+                    ),
+                  ),
                 ),
               ),
             ],

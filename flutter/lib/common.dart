@@ -245,20 +245,50 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   }
 }
 
+/// PS Desk "Peakfire" palette.
+class PsPalette {
+  PsPalette._();
+
+  static const Color bg = Color(0xFF14161D);
+  static const Color surface = Color(0xFF1C1F29);
+  static const Color raised = Color(0xFF262A37);
+  static const Color border = Color(0xFF2A2F3D);
+  static const Color borderStrong = Color(0xFF3A4050);
+  static const Color orange = Color(0xFFFF7A1A);
+  static const Color red = Color(0xFFE8361C);
+  static const Color yellow = Color(0xFFFFC93C);
+  static const Color amber = Color(0xFFFFB02E);
+  static const Color text = Color(0xFFF3F4F8);
+  static const Color textSecondary = Color(0xFFC9CDDA);
+  static const Color muted = Color(0xFF9AA0B4);
+  static const Color online = Color(0xFF4ADE9A);
+  static const Color onlineBg = Color(0xFF15291F);
+  static const Color danger = Color(0xFFF2553A);
+  static const Color orangeTint = Color(0xFF2B1C16);
+
+  static const LinearGradient accentGradient = LinearGradient(
+    colors: [orange, red],
+  );
+}
+
 class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  static const Color accent = PsPalette.orange;
+  static const Color accent50 = Color(0x77FF7A1A);
+  static const Color accent80 = Color(0xAAFF7A1A);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = PsPalette.amber;
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color button = PsPalette.orange;
+
+  /// PS Desk: the Peakfire dark palette is applied on mobile only, so the
+  /// desktop layout keeps its tuned colors.
+  static final bool _psMobile = isAndroid || isIOS;
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -452,7 +482,7 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: accent, secondary: accent, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -472,18 +502,20 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.dark,
     hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    scaffoldBackgroundColor: _psMobile ? PsPalette.bg : Color(0xFF18191E),
+    dialogBackgroundColor: _psMobile ? PsPalette.surface : Color(0xFF18191E),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
+      backgroundColor: _psMobile ? PsPalette.bg : null,
+      foregroundColor: _psMobile ? PsPalette.text : null,
     ),
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(_psMobile ? 22.0 : 18.0),
         side: BorderSide(
           width: 1,
-          color: Color(0xFF24252B),
+          color: _psMobile ? PsPalette.border : Color(0xFF24252B),
         ),
       ),
     ),
@@ -509,7 +541,7 @@ class MyTheme {
         color: accent80,
       ),
     ),
-    cardColor: Color(0xFF24252B),
+    cardColor: _psMobile ? PsPalette.surface : Color(0xFF24252B),
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.white70,
@@ -560,15 +592,18 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: accent,
       secondary: accent,
-      background: Color(0xFF24252B),
+      background: _psMobile ? PsPalette.surface : Color(0xFF24252B),
+      surface: _psMobile ? PsPalette.surface : Color(0xFF121212),
     ),
     popupMenuTheme: PopupMenuThemeData(
+        color: _psMobile ? PsPalette.raised : null,
         shape: RoundedRectangleBorder(
-      side: BorderSide(color: Colors.white24),
-      borderRadius: BorderRadius.all(Radius.circular(8.0)),
-    )),
+          side: BorderSide(
+              color: _psMobile ? PsPalette.borderStrong : Colors.white24),
+          borderRadius: BorderRadius.all(Radius.circular(8.0)),
+        )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
       ColorThemeExtension.dark,
@@ -577,15 +612,23 @@ class MyTheme {
   );
 
   static ThemeMode getThemeModePreference() {
-    return themeModeFromString(bind.mainGetLocalOption(key: kCommConfKeyTheme));
+    final v = bind.mainGetLocalOption(key: kCommConfKeyTheme);
+    // PS Desk: on mobile the default (never chosen) theme is dark.
+    if (v.isEmpty && (isAndroid || isIOS)) {
+      return ThemeMode.dark;
+    }
+    return themeModeFromString(v);
   }
 
   static Future<void> changeDarkMode(ThemeMode mode) async {
     Get.changeThemeMode(mode);
     if (desktopType == DesktopType.main || isAndroid || isIOS || isWeb) {
       if (mode == ThemeMode.system) {
+        // PS Desk: on mobile an empty value means "dark" (see
+        // getThemeModePreference), so store "system" explicitly.
         await bind.mainSetLocalOption(
-            key: kCommConfKeyTheme, value: defaultOptionTheme);
+            key: kCommConfKeyTheme,
+            value: (isAndroid || isIOS) ? 'system' : defaultOptionTheme);
       } else {
         await bind.mainSetLocalOption(
             key: kCommConfKeyTheme, value: mode.toShortString());

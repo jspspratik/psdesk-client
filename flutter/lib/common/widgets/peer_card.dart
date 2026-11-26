@@ -569,6 +569,19 @@ abstract class BasePeerCard extends StatelessWidget {
           .expand((i) => i)
           .toList();
 
+  /// PS Desk: opens this peer's existing context menu (connect, file transfer,
+  /// rename, favorite, remove, ...) at [position]. Used by the custom mobile
+  /// device cards, which do not build a [_PeerCard].
+  Future<void> showPeerMenuAt(
+      BuildContext context, RelativeRect position) async {
+    await mod_menu.showMenu(
+      context: context,
+      position: position,
+      items: await _buildPopupMenuEntry(context),
+      elevation: 8,
+    );
+  }
+
   @protected
   Future<List<MenuEntryBase<String>>> _buildMenuItems(BuildContext context);
 

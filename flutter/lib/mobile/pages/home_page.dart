@@ -3,10 +3,12 @@ import 'package:flutter_hbb/mobile/pages/server_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
 import 'package:get/get.dart';
+
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/platform_model.dart';
 import '../../models/state_model.dart';
+import '../widgets/psdesk/ps_style.dart';
 import 'connection_page.dart';
 
 abstract class PageShape extends Widget {
@@ -48,9 +50,7 @@ class HomePageState extends State<HomePage> {
   void initPages() {
     _pages.clear();
     if (!bind.isIncomingOnly()) {
-      _pages.add(ConnectionPage(
-        appBarActions: [],
-      ));
+      _pages.add(ConnectionPage(appBarActions: []));
     }
     if (isAndroid && !bind.isOutgoingOnly()) {
       _chatPageTabIndex = _pages.length;
@@ -61,34 +61,54 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = PsColors.of(context);
+    // PS Desk: the connection page draws its own header.
+    final showAppBar = _pages.elementAt(_selectedIndex) is! ConnectionPage;
     return WillPopScope(
-        onWillPop: () async {
-          if (_selectedIndex != 0) {
-            setState(() {
-              _selectedIndex = 0;
-            });
-          } else {
-            return true;
-          }
-          return false;
-        },
-        child: Scaffold(
-          // backgroundColor: MyTheme.grayBg,
-          appBar: AppBar(
-            centerTitle: true,
-            title: appTitle(),
-            actions: _pages.elementAt(_selectedIndex).appBarActions,
+      onWillPop: () async {
+        if (_selectedIndex != 0) {
+          setState(() {
+            _selectedIndex = 0;
+          });
+        } else {
+          return true;
+        }
+        return false;
+      },
+      child: Scaffold(
+        // backgroundColor: MyTheme.grayBg,
+        appBar: showAppBar
+            ? AppBar(
+                centerTitle: true,
+                title: appTitle(),
+                actions: _pages.elementAt(_selectedIndex).appBarActions,
+              )
+            : null,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(top: BorderSide(color: c.border)),
           ),
-          bottomNavigationBar: BottomNavigationBar(
+          child: BottomNavigationBar(
             key: navigationBarKey,
             items: _pages
-                .map((page) =>
-                    BottomNavigationBarItem(icon: page.icon, label: page.title))
+                .map(
+                  (page) => BottomNavigationBarItem(
+                    icon: page.icon,
+                    label: page.title,
+                  ),
+                )
                 .toList(),
             currentIndex: _selectedIndex,
             type: BottomNavigationBarType.fixed,
-            selectedItemColor: MyTheme.accent, //
-            unselectedItemColor: MyTheme.darkGray,
+            backgroundColor: c.surface,
+            elevation: 0,
+            selectedItemColor: MyTheme.accent,
+            unselectedItemColor: c.muted,
+            selectedFontSize: 11,
+            unselectedFontSize: 11,
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
             onTap: (index) => setState(() {
               // close chat overlay when go chat page
               if (_selectedIndex != index) {
@@ -97,13 +117,16 @@ class HomePageState extends State<HomePage> {
                   gFFI.chatModel.hideChatIconOverlay();
                   gFFI.chatModel.hideChatWindowOverlay();
                   gFFI.chatModel.mobileClearClientUnread(
-                      gFFI.chatModel.currentKey.connId);
+                    gFFI.chatModel.currentKey.connId,
+                  );
                 }
               }
             }),
           ),
-          body: _pages.elementAt(_selectedIndex),
-        ));
+        ),
+        body: _pages.elementAt(_selectedIndex),
+      ),
+    );
   }
 
   Widget appTitle() {
@@ -112,8 +135,9 @@ class HomePageState extends State<HomePage> {
     if (isChatPageCurrentTab &&
         currentUser != null &&
         currentKey.peerId.isNotEmpty) {
-      final connected =
-          gFFI.serverModel.clients.any((e) => e.id == currentKey.connId);
+      final connected = gFFI.serverModel.clients.any(
+        (e) => e.id == currentKey.connId,
+      );
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -132,16 +156,15 @@ class HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    "${currentUser.firstName}   ${currentUser.id}",
-                  ),
+                  Text("${currentUser.firstName}   ${currentUser.id}"),
                   if (connected)
                     Container(
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color.fromARGB(255, 133, 246, 199)),
+                        shape: BoxShape.circle,
+                        color: Color.fromARGB(255, 133, 246, 199),
+                      ),
                     ).marginSymmetric(horizontal: 2),
                 ],
               ),
@@ -155,8 +178,9 @@ class HomePageState extends State<HomePage> {
 }
 
 class WebHomePage extends StatelessWidget {
-  final connectionPage =
-      ConnectionPage(appBarActions: <Widget>[const WebSettingsPage()]);
+  final connectionPage = ConnectionPage(
+    appBarActions: <Widget>[const WebSettingsPage()],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -249,12 +273,15 @@ class WebHomePage extends StatelessWidget {
       }
     }
     if (id != null) {
-      connect(context, id, 
-        isFileTransfer: isFileTransfer, 
-        isViewCamera: isViewCamera, 
+      connect(
+        context,
+        id,
+        isFileTransfer: isFileTransfer,
+        isViewCamera: isViewCamera,
         isTerminal: isTerminal,
         loginMethod: loginMethod,
-        password: password);
+        password: password,
+      );
     }
   }
 }
