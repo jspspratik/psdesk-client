@@ -7,8 +7,10 @@ import 'ps_style.dart';
 /// big "Cihazların" title.
 class PsHomeHeader extends StatelessWidget {
   final VoidCallback onOpenLists;
+  final VoidCallback? onOpenHub;
 
-  const PsHomeHeader({Key? key, required this.onOpenLists}) : super(key: key);
+  const PsHomeHeader({Key? key, required this.onOpenLists, this.onOpenHub})
+      : super(key: key);
 
   static String _greeting() {
     final h = DateTime.now().hour;
@@ -50,6 +52,14 @@ class PsHomeHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onOpenHub != null) ...[
+                PsSquareIconButton(
+                  icon: Icons.router_outlined,
+                  tooltip: 'PS Desk Hub',
+                  onTap: onOpenHub,
+                ),
+                const SizedBox(width: 8),
+              ],
               PsSquareIconButton(
                 icon: Icons.view_list_outlined,
                 tooltip: 'Tüm listeler',

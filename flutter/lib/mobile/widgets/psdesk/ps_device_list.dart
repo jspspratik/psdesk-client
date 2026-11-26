@@ -9,14 +9,27 @@ import '../../../models/peer_model.dart';
 import '../../../models/peer_tab_model.dart';
 import '../../../models/platform_model.dart';
 import '../../../models/state_model.dart';
+import 'hub_client.dart';
 import 'ps_device_card.dart';
 import 'ps_style.dart';
 
 class _Entry {
   final Peer peer;
   final PeerTabIndex tab;
-  _Entry(this.peer, this.tab);
+  HubDevice? hub;
+  bool hubOnly;
+  _Entry(this.peer, this.tab, {this.hub, this.hubOnly = false});
+
+  bool get online => hub != null ? hub!.isOnline : peer.online;
+  String get key => hubOnly ? 'hub-${hub!.id}' : '${tab.name}-${peer.id}';
 }
+
+/// Placeholder peer for a Hub device that is not in any RustDesk list.
+Peer _hubPeer(HubDevice d) => Peer.fromJson({
+      'id': d.rustdeskId,
+      'alias': d.name,
+      'hostname': d.hostname,
+    });
 
 /// Group chips + device cards, built from RustDesk's existing peer models
 /// (recent sessions, favorites, LAN discovery and the address book).
@@ -35,10 +48,12 @@ class _PsDeviceListState extends State<PsDeviceList>
   static const String _lan = 'lan';
   static const String _ab = 'ab';
   static const String _tagPrefix = 'tag:';
+  static const String _hubGroupPrefix = 'hub:';
   static const int _maxQueryIds = 200;
 
   String _filter = _all;
   Timer? _timer;
+  Timer? _hubTimer;
   bool _appActive = true;
   Set<String> _lastQueried = {};
   List<String> _visibleIds = [];
@@ -53,6 +68,7 @@ class _PsDeviceListState extends State<PsDeviceList>
       gFFI.favoritePeersModel,
       gFFI.lanPeersModel,
       gFFI.abModel.peersModel,
+      PsHub.instance,
     ]);
     bind.mainLoadRecentPeers();
     bind.mainLoadFavPeers();
@@ -61,11 +77,18 @@ class _PsDeviceListState extends State<PsDeviceList>
       const Duration(seconds: 20),
       (_) => _queryOnlines(force: true),
     );
+    // PS Desk Hub: refresh the device list every 15 s while in foreground.
+    _refreshHub();
+    _hubTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshHub(),
+    );
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _hubTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,7 +97,17 @@ class _PsDeviceListState extends State<PsDeviceList>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     _appActive = state == AppLifecycleState.resumed;
-    if (_appActive) _queryOnlines(force: true);
+    if (_appActive) {
+      _queryOnlines(force: true);
+      _refreshHub();
+    }
+  }
+
+  void _refreshHub() {
+    if (!mounted || !_appActive) return;
+    if ((isAndroid || isIOS) && !stateGlobal.isInMainPage) return;
+    if (!PsHub.instance.configured) return;
+    PsHub.instance.refresh();
   }
 
   /// Ask the server which of the shown peers are online. Results arrive via
@@ -112,6 +145,38 @@ class _PsDeviceListState extends State<PsDeviceList>
       }
     }
 
+    final hub = PsHub.instance;
+    final hubDevices = hub.configured ? hub.devices : const <HubDevice>[];
+
+    /// Finds the RustDesk peer entry for a Hub device (`rustdesk_id` ==
+    /// peer id), or a placeholder card when there is none.
+    _Entry hubEntry(HubDevice d) {
+      if (d.rustdeskId.isNotEmpty) {
+        for (final pair in [
+          [recent, PeerTabIndex.recent],
+          [fav, PeerTabIndex.fav],
+          [abPeers, PeerTabIndex.ab],
+          [lan, PeerTabIndex.lan],
+        ]) {
+          final peers = pair[0] as List<Peer>;
+          for (final p in peers) {
+            if (p.id == d.rustdeskId) {
+              return _Entry(p, pair[1] as PeerTabIndex, hub: d);
+            }
+          }
+        }
+      }
+      return _Entry(_hubPeer(d), PeerTabIndex.recent, hub: d, hubOnly: true);
+    }
+
+    if (_filter.startsWith(_hubGroupPrefix)) {
+      final group = _filter.substring(_hubGroupPrefix.length);
+      for (final d in hubDevices) {
+        if (d.group == group) res.add(hubEntry(d));
+      }
+      return res;
+    }
+
     if (_filter == _recent) {
       addAll(recent, PeerTabIndex.recent);
     } else if (_filter == _fav) {
@@ -130,6 +195,26 @@ class _PsDeviceListState extends State<PsDeviceList>
       addAll(recent, PeerTabIndex.recent);
       addAll(fav, PeerTabIndex.fav);
       addAll(abPeers, PeerTabIndex.ab);
+    }
+    if (hubDevices.isEmpty) return res;
+
+    if (_filter == _all) {
+      // All Hub devices first (online ones on top), then the remaining
+      // RustDesk-only peers.
+      final hubEntries = hubDevices.map(hubEntry).toList();
+      final hubIds = hubDevices
+          .map((d) => d.rustdeskId)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      res.removeWhere((e) => hubIds.contains(e.peer.id));
+      return [
+        ...hubEntries.where((e) => e.online),
+        ...hubEntries.where((e) => !e.online),
+        ...res,
+      ];
+    }
+    for (final e in res) {
+      e.hub = hub.byRustdeskId(e.peer.id);
     }
     return res;
   }
@@ -157,17 +242,44 @@ class _PsDeviceListState extends State<PsDeviceList>
             !tags.contains(_filter.substring(_tagPrefix.length)))) {
       _filter = _all;
     }
+    final hub = PsHub.instance;
+    final hubGroups = <String>[];
+    if (hub.configured) {
+      for (final d in hub.devices) {
+        if (d.group.isNotEmpty && !hubGroups.contains(d.group)) {
+          hubGroups.add(d.group);
+        }
+      }
+    }
+    // Keep a Hub group filter while the list is (re)loading; drop it only
+    // once a loaded list no longer has that group.
+    if (_filter.startsWith(_hubGroupPrefix) &&
+        (!hub.configured ||
+            (hub.updatedAt != null &&
+                !hubGroups
+                    .contains(_filter.substring(_hubGroupPrefix.length))))) {
+      _filter = _all;
+    }
     final entries = _entries(abPeers);
     // Feature the first online device at the top.
-    final featuredIndex = entries.indexWhere((e) => e.peer.online);
+    final featuredIndex = entries.indexWhere((e) => e.online);
     if (featuredIndex > 0) {
       entries.insert(0, entries.removeAt(featuredIndex));
     }
-    _visibleIds = entries.map((e) => e.peer.id).toList();
+    _visibleIds = entries
+        .where((e) => e.peer.id.isNotEmpty)
+        .map((e) => e.peer.id)
+        .toList();
     WidgetsBinding.instance.addPostFrameCallback((_) => _queryOnlines());
 
     final chips = <Widget>[
       _chip(context, 'Tümü', _all),
+      for (final g in hubGroups)
+        _chip(
+          context,
+          '${g.toUpperCase()} · ${hub.devices.where((d) => d.group == g).length}',
+          '$_hubGroupPrefix$g',
+        ),
       _chip(context, 'Son', _recent),
       _chip(context, 'Sık kullanılanlar', _fav),
       if (!isWeb) _chip(context, 'Yerel ağ', _lan),
@@ -192,6 +304,7 @@ class _PsDeviceListState extends State<PsDeviceList>
             itemBuilder: (_, i) => chips[i],
           ),
         ),
+        if (hub.configured && hub.error.isNotEmpty) _hubErrorBanner(context),
         Expanded(
           child: entries.isEmpty
               ? _buildEmpty(context)
@@ -202,15 +315,57 @@ class _PsDeviceListState extends State<PsDeviceList>
                   itemBuilder: (_, i) {
                     final e = entries[i];
                     return PsDeviceCard(
-                      key: ValueKey('${e.tab.name}-${e.peer.id}'),
+                      key: ValueKey(e.key),
                       peer: e.peer,
                       tab: e.tab,
-                      featured: i == 0 && e.peer.online,
+                      featured: i == 0 && e.online,
+                      hub: e.hub,
+                      hubOnly: e.hubOnly,
                     );
                   },
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _hubErrorBanner(BuildContext context) {
+    final c = PsColors.of(context);
+    final hub = PsHub.instance;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: PsPalette.danger.withOpacity(0.6)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded,
+                size: 18, color: PsPalette.danger),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                hub.updatedAt == null
+                    ? 'Hub: ${hub.error}'
+                    : 'Hub: ${hub.error} · son veri '
+                        '${psRelativeTime(hub.updatedAt)}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.textSecondary, fontSize: 12),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Yeniden dene',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.refresh, size: 18, color: c.muted),
+              onPressed: () => hub.refresh(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

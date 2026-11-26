@@ -18,6 +18,7 @@ import '../../models/model.dart';
 import '../../models/platform_model.dart';
 import '../widgets/psdesk/ps_device_list.dart';
 import '../widgets/psdesk/ps_home_header.dart';
+import '../widgets/psdesk/ps_hub_settings_page.dart';
 import '../widgets/psdesk/ps_style.dart';
 import 'home_page.dart';
 
@@ -91,7 +92,10 @@ class _ConnectionPageState extends State<ConnectionPage> {
               delegate: SliverChildListDelegate([
             if (!bind.isCustomClient() && !isIOS)
               Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
-            PsHomeHeader(onOpenLists: _openClassicLists),
+            PsHomeHeader(
+              onOpenLists: _openClassicLists,
+              onOpenHub: isWeb ? null : _openHubSettings,
+            ),
             _buildRemoteIDTextField(),
           ])),
           const SliverFillRemaining(
@@ -101,6 +105,13 @@ class _ConnectionPageState extends State<ConnectionPage> {
         ],
       ),
     );
+  }
+
+  /// Opens the PS Desk Hub settings (address, access key, connection test).
+  void _openHubSettings() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) => const PsHubSettingsPage(),
+    ));
   }
 
   /// Opens RustDesk's original tabbed peer list (recent / favorites /
