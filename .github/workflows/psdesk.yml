@@ -1,0 +1,19 @@
+name: PS Desk Derleme
+
+# Elle tetiklenir: Actions > PS Desk Derleme > Run workflow
+# Windows x64 (exe + msi) ve Android (arm64, armv7, x86_64, universal) üretir,
+# "psdesk-<çalıştırma no>" etiketli bir sürüm (release) olarak yayınlar.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  psdesk:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "psdesk-${{ github.run_number }}"

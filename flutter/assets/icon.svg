@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" viewBox="66.993 897.484 26 26"><linearGradient id="a" x1=".148" x2=".845" y1=".851" y2=".154" gradientTransform="matrix(26.301 0 0 26.331 90.674 911.757)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0071ff"/><stop offset="1" stop-color="#00bfe1"/></linearGradient><defs><linearGradient xlink:href="#a" id="b" x1=".148" x2=".845" y1=".851" y2=".154" gradientTransform="matrix(26.00048 0 0 25.99935 66.993 897.485)" gradientUnits="userSpaceOnUse"/></defs><path fill="url(#b)" d="m89.318 903.552-2.135 2.122c-.376.337-.558.879-.347 1.337 1.422 2.976.882 6.524-1.452 8.856-2.335 2.331-5.887 2.87-8.866 1.449-.439-.197-.954-.03-1.292.312l-2.17 2.167a1.154 1.154 0 0 0 .208 1.81 13.005 13.005 0 0 0 15.91-1.912 12.97 12.97 0 0 0 1.956-15.887 1.154 1.154 0 0 0-1.812-.254zm-18.467-2.305a12.969 12.969 0 0 0-2.02 15.885 1.154 1.154 0 0 0 1.812.254l2.124-2.11c.385-.336.572-.884.359-1.348-1.423-2.976-.884-6.524 1.451-8.856 2.334-2.332 5.887-2.871 8.866-1.45.434.194.942.033 1.281-.3l2.182-2.18a1.152 1.152 0 0 0-.208-1.81 13.009 13.009 0 0 0-15.893 1.973z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="fire" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#E8361C"/>
+      <stop offset="0.55" stop-color="#FF7A1A"/>
+      <stop offset="1" stop-color="#FFC93C"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB02E"/>
+      <stop offset="1" stop-color="#E8361C"/>
+    </linearGradient>
+    <clipPath id="screen"><rect x="108" y="112" width="296" height="208" rx="18"/></clipPath>
+  </defs>
+  <!-- background -->
+  <rect width="512" height="512" rx="112" fill="#14161D"/>
+  <!-- monitor -->
+  <rect x="96" y="100" width="320" height="232" rx="30" fill="#1C1F29" stroke="url(#frame)" stroke-width="18"/>
+  <g clip-path="url(#screen)">
+    <!-- flame -->
+    <path d="M256 128 C 300 180 336 214 336 262 C 336 306 300 330 256 330 C 212 330 176 306 176 262 C 176 230 196 206 214 184 C 218 214 232 228 246 230 C 236 196 240 160 256 128 Z" fill="url(#fire)"/>
+    <path d="M256 214 C 278 240 294 258 294 282 C 294 306 276 318 256 318 C 236 318 218 306 218 282 C 218 266 228 254 236 244 C 240 260 248 266 254 266 C 250 248 250 230 256 214 Z" fill="#FFE08A"/>
+    <!-- peaks -->
+    <path d="M100 336 L 186 246 L 226 286 L 300 206 L 412 336 Z" fill="#14161D"/>
+    <path d="M300 206 L 326 236 L 312 232 L 300 246 L 288 232 L 276 232 Z" fill="#F3F4F8"/>
+  </g>
+  <!-- stand -->
+  <path d="M226 340 L 286 340 L 296 382 L 216 382 Z" fill="url(#frame)"/>
+  <rect x="180" y="380" width="152" height="18" rx="9" fill="url(#frame)"/>
+</svg>
